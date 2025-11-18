@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Saffron Spoon — Menu</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; }
+    body { margin: 0; padding: 24px; background: #faf7f2; color: #222; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+    h1 { margin:0; font-size: 1.6rem; color:#b03a2e; }
+    p.lead { margin:6px 0 18px 0; color:#444; }
+    .controls { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
+    button { padding:10px 14px; border-radius:8px; border: none; background:#b03a2e; color:white; cursor:pointer; font-weight:600; }
+    button.secondary { background:#6b6b6b; }
+    #output { margin-top:12px; }
+    .card { background:white; border-radius:8px; box-shadow: 0 6px 18px rgba(0,0,0,0.06); padding:12px; margin-bottom:12px; display:flex; gap:12px; align-items:flex-start; }
+    .meta { flex:1; }
+    .title { font-weight:700; margin:0 0 6px 0; display:flex; gap:8px; align-items:center; }
+    .price { font-weight:700; color:#0a5d38; margin-left:auto; }
+    .badge { padding:4px 8px; border-radius:999px; font-size:0.75rem; background:#0a5d38; color:white; }
+    .veg { background:#0a5d38; }
+    .nonveg { background:#7a1b1b; }
+    .desc { margin:6px 0 0 0; color:#444; }
+    .category { font-size:0.85rem; color:#666; }
+    .category-list { display:flex; gap:12px; flex-wrap:wrap; }
+    .cat { background:white; padding:10px 12px; border-radius:10px; box-shadow:0 4px 10px rgba(0,0,0,0.04); min-width:160px; text-align:center; }
+    .error { color:#8b0000; background:#ffecec; padding:10px; border-radius:8px; }
+    footer { margin-top:20px; color:#666; font-size:0.85rem; }
+    @media (max-width:600px) { .title { font-size:0.95rem } }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Saffron Spoon</h1>
+      <p class="lead">Welcome! Browse our menu and find delicious vegetarian and non-vegetarian options.</p>
+    </div>
+    <div>
+      <img src="" alt="" style="display:none">
+    </div>
+  </header>
+
+  <div class="controls" aria-hidden="false">
+    <button id="btnAll">View Full Menu</button>
+    <button id="btnVeg" class="secondary">View Vegetarian Options</button>
+    <button id="btnCats" class="secondary">View Categories</button>
+  </div>
+
+  <div id="output" role="main"></div>
+
+  <footer>
+    Tip: Vegetarian items are marked with a green badge. Prices shown in Indian Rupees (₹).
+  </footer>
+
+  <script>
+    const output = document.getElementById('output');
+    const btnAll = document.getElementById('btnAll');
+    const btnVeg = document.getElementById('btnVeg');
+    const btnCats = document.getElementById('btnCats');
+
+    // Utility to clear output
+    function clearOutput() {
+      output.innerHTML = '';
+    }
+
+    // Utility to show error message
+    function showError(message) {
+      clearOutput();
+      const e = document.createElement('div');
+      e.className = 'error';
+      e.textContent = 'Error: ' + message;
+      output.appendChild(e);
+    }
+
+    // Render full menu items array
+    function renderMenu(items) {
+      clearOutput();
+      if (!items.length) {
+        output.innerHTML = '<div class="card"><div class="meta">No items found.</div></div>';
+        return;
+      }
+
+      items.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+
+        const titleRow = document.createElement('div');
+        titleRow.className = 'title';
+
+        const name = document.createElement('div');
+        name.textContent = item.name;
+
+        const vegBadge = document.createElement('div');
+        vegBadge.className = 'badge ' + (item.isVegetarian ? 'veg' : 'nonveg');
+        vegBadge.textContent = item.isVegetarian ? 'VEG' : 'NON-VEG';
+
+        const price = document.createElement('div');
+        price.className = 'price';
+        price.textContent = '₹' + item.price;
+
+        const category = document.createElement('div');
+        category.className = 'category';
+        category.textContent = item.category;
+
+        const desc = document.createElement('div');
+        desc.className = 'desc';
+        desc.textContent = item.description;
+
+        titleRow.appendChild(name);
+        titleRow.appendChild(vegBadge);
+        titleRow.appendChild(price);
+
+        meta.appendChild(titleRow);
+        meta.appendChild(category);
+        meta.appendChild(desc);
+
+        card.appendChild(meta);
+        output.appendChild(card);
+      });
+    }
+
+    // Render categories list
+    function renderCategories(data) {
+      clearOutput();
+      const container = document.createElement('div');
+      container.className = 'category-list';
+
+      if (!data.categories || !data.categories.length) {
+        container.innerHTML = '<div class="cat">No categories found.</div>';
+      } else {
+        data.categories.forEach(c => {
+          const div = document.createElement('div');
+          div.className = 'cat';
+          div.innerHTML = `<div style="font-weight:700">${c.name}</div><div style="margin-top:6px">Items: ${c.itemCount}</div>`;
+          container.appendChild(div);
+        });
+      }
+
+      output.appendChild(container);
+    }
+
+    // Generic fetch helper
+    async function fetchJson(path) {
+      try {
+        const res = await fetch(path);
+        if (!res.ok) throw new Error('Network response was not ok: ' + res.statusText);
+        return await res.json();
+      } catch (err) {
+        throw err;
+      }
+    }
+
+    // Button actions
+    btnAll.addEventListener('click', async () => {
+      try {
+        const data = await fetchJson('/menu');
+        renderMenu(data);
+      } catch (err) {
+        showError(err.message);
+      }
+    });
+
+    btnVeg.addEventListener('click', async () => {
+      try {
+        const data = await fetchJson('/menu/vegetarian');
+        renderMenu(data);
+      } catch (err) {
+        showError(err.message);
+      }
+    });
+
+    btnCats.addEventListener('click', async () => {
+      try {
+        const data = await fetchJson('/menu/categories');
+        renderCategories(data);
+      } catch (err) {
+        showError(err.message);
+      }
+    });
+
+    // Load full menu on initial page load
+    document.addEventListener('DOMContentLoaded', () => btnAll.click());
+  </script>
+</body>
+</html>

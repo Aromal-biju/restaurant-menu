@@ -1,0 +1,14 @@
+{
+  "name": "restaurant-menu-api",
+  "version": "1.0.0",
+  "description": "A simple Node.js + Express API to display a restaurant menu and a small frontend.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "author": "Aromal Biju",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
